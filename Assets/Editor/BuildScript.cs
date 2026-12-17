@@ -16,6 +16,7 @@ public static class BuildScript
     public static void BuildAndroid()
     {
         ConfigurePlayer();
+        EnsureShaders();
         EnsureScene();
 
         var scenes = EditorBuildSettings.scenes
@@ -61,6 +62,48 @@ public static class BuildScript
         EditorUserBuildSettings.buildAppBundle = false;
         EditorUserBuildSettings.androidBuildType = AndroidBuildType.Debug;
         EditorUserBuildSettings.development = false;
+    }
+
+    // Lapangan dibangun dari kode dan memanggil Shader.Find("Standard") / ("Sprites/Default").
+    // Shader yang tidak direferensikan aset bisa ter-strip dari build, jadi masukkan ke Always Included.
+    private static void EnsureShaders()
+    {
+        var graphics = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.GraphicsSettings>(
+            "ProjectSettings/GraphicsSettings.asset");
+        if (graphics == null)
+        {
+            Debug.LogWarning("GraphicsSettings.asset tidak ditemukan, lewati Always Included Shaders.");
+            return;
+        }
+
+        var so = new SerializedObject(graphics);
+        var list = so.FindProperty("m_AlwaysIncludedShaders");
+
+        foreach (var shaderName in new[] { "Standard", "Sprites/Default" })
+        {
+            var shader = Shader.Find(shaderName);
+            if (shader == null)
+                continue;
+
+            bool found = false;
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                if (list.GetArrayElementAtIndex(i).objectReferenceValue == shader)
+                {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                list.InsertArrayElementAtIndex(list.arraySize);
+                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = shader;
+            }
+        }
+
+        so.ApplyModifiedProperties();
+        AssetDatabase.SaveAssets();
     }
 
     // Kalau belum ada scene sama sekali, bikin scene kosong supaya build tetap jalan.
