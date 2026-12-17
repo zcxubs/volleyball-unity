@@ -1,9 +1,10 @@
 using UnityEngine;
-using UnityEngine.Rendering;
+using Volleyball.Player;
 
 namespace Volleyball.Court
 {
-    // Dipanggil otomatis saat game mulai, jadi scene kosong pun langsung berisi lapangan.
+    // Dipanggil otomatis saat game mulai, jadi scene kosong pun langsung berisi
+    // lapangan, hall, bola, dan pemain first person.
     public static class CourtBootstrap
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -12,49 +13,56 @@ namespace Volleyball.Court
             if (Object.FindObjectOfType<CourtBuilder>() != null)
                 return;
 
-            new GameObject("VolleyballCourt").AddComponent<CourtBuilder>();
+            GraphicsSetup.Apply();
 
-            SetupCamera();
-            SetupLight();
+            var world = new GameObject("VolleyballWorld").transform;
+
+            var court = new GameObject("VolleyballCourt");
+            court.transform.SetParent(world, false);
+            court.AddComponent<CourtBuilder>().Build();
+
+            var hall = new GameObject("VolleyballHall");
+            hall.transform.SetParent(world, false);
+            hall.AddComponent<HallBuilder>().Build();
+
+            BallFactory.Spawn(new Vector3(0.4f, 1.6f, -5.5f));
+
+            SpawnPlayer();
         }
 
-        private static void SetupCamera()
+        private static void SpawnPlayer()
         {
+            var player = new GameObject("Player");
+            player.transform.position = new Vector3(0f, 0.05f, -8f);
+            player.AddComponent<CharacterController>();
+
             var cam = Camera.main;
             if (cam == null)
             {
-                var go = new GameObject("Main Camera") { tag = "MainCamera" };
-                cam = go.AddComponent<Camera>();
-                go.AddComponent<AudioListener>();
+                var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+                cam = camGo.AddComponent<Camera>();
             }
 
+            if (cam.GetComponent<AudioListener>() == null)
+                cam.gameObject.AddComponent<AudioListener>();
+
+            cam.transform.SetParent(player.transform, false);
+            cam.transform.localPosition = new Vector3(0f, PlayerController.EyeHeight, 0f);
+            cam.transform.localRotation = Quaternion.identity;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color32(86, 98, 122, 255);
-            CourtBuilder.ApplyCameraPreset(cam, CourtCameraPreset.BehindBaseline);
-        }
+            cam.backgroundColor = new Color32(40, 44, 52, 255);
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 120f;
+            cam.fieldOfView = 72f;
+            cam.allowMSAA = true;
 
-        private static void SetupLight()
-        {
-            Light sun = null;
-            foreach (var l in Object.FindObjectsOfType<Light>())
-            {
-                if (l.type == LightType.Directional)
-                {
-                    sun = l;
-                    break;
-                }
-            }
+            var blur = cam.gameObject.GetComponent<RotationBlur>();
+            if (blur == null)
+                blur = cam.gameObject.AddComponent<RotationBlur>();
 
-            if (sun == null)
-                sun = new GameObject("Directional Light").AddComponent<Light>();
-
-            sun.type = LightType.Directional;
-            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-            sun.intensity = 1.1f;
-            sun.shadows = LightShadows.Soft;
-
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
+            var input = player.AddComponent<MobileInput>();
+            var controller = player.AddComponent<PlayerController>();
+            controller.Init(input, cam, blur);
         }
     }
 }

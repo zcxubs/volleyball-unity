@@ -57,7 +57,19 @@ public static class BuildScript
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
-        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+
+        // Landscape saja (kiri/kanan boleh), layar ikut berputar sesuai posisi HP.
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+        // Grafis: ruang warna Linear (pencahayaan lebih realistis), butuh OpenGL ES 3.
+        PlayerSettings.colorSpace = ColorSpace.Linear;
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
+            new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
 
         EditorUserBuildSettings.buildAppBundle = false;
         EditorUserBuildSettings.androidBuildType = AndroidBuildType.Debug;

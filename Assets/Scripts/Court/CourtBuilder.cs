@@ -36,9 +36,13 @@ namespace Volleyball.Court
         private readonly Dictionary<Color32, Material> materials = new Dictionary<Color32, Material>();
         private Transform root;
 
+        private readonly List<GameObject> staticObjects = new List<GameObject>();
+
         private void Start()
         {
-            Build();
+            // Bootstrap biasanya sudah memanggil Build(); jangan bangun dua kali.
+            if (root == null)
+                Build();
         }
 
         public void Build()
@@ -48,12 +52,16 @@ namespace Volleyball.Court
 
             root = new GameObject("Court").transform;
             root.SetParent(transform, false);
+            staticObjects.Clear();
 
             BuildFloor();
             BuildLines();
             BuildNet();
             BuildPosts();
             BuildAntennas();
+
+            // Gabungkan benda statis (lantai, garis, tiang, antena) supaya draw call sedikit.
+            StaticBatchingUtility.Combine(staticObjects.ToArray(), root.gameObject);
         }
 
         // ---------- Lantai ----------
@@ -66,8 +74,17 @@ namespace Volleyball.Court
             // Free zone: lantai biru, permukaan atas di Y = 0 (punya collider buat bola).
             Box("FreeZone", new Vector3(0f, -0.1f, 0f), new Vector3(fullW, 0.2f, fullL), FreeZoneColor, true);
 
-            // Area main: sedikit lebih tinggi (1 cm) supaya tidak z-fighting.
-            Box("PlayArea", new Vector3(0f, 0.005f, 0f), new Vector3(CourtWidth, 0.01f, CourtLength), CourtColor, false);
+            // Area main: papan kayu beraksen oranye, 1 cm di atas free zone supaya tidak z-fighting.
+            // Papan memanjang searah panjang lapangan (Z); 1 tile tekstur = 0,96 m x 3 m.
+            var tex = ProceduralTextures.Planks(CourtColor, 8, 512, 7);
+            var mat = new Material(Shader.Find("Standard"));
+            mat.mainTexture = tex;
+            mat.color = Color.white;
+            mat.SetFloat("_Glossiness", 0.5f);
+
+            var play = MeshFactory.CreateUpQuad("PlayArea", root, new Vector3(0f, 0.01f, 0f),
+                CourtWidth, CourtLength, new Vector2(CourtWidth / 0.96f, CourtLength / 3f), mat);
+            staticObjects.Add(play);
         }
 
         // ---------- Garis ----------
@@ -188,6 +205,7 @@ namespace Volleyball.Court
             post.transform.position = new Vector3(x, PostHeight / 2f, 0f);
             post.transform.localScale = new Vector3(0.1f, PostHeight / 2f, 0.1f);
             post.GetComponent<Renderer>().sharedMaterial = GetMaterial(PostColor, 0.4f);
+            staticObjects.Add(post);
         }
 
         private void BuildAntennas()
@@ -215,6 +233,7 @@ namespace Volleyball.Court
                 Destroy(seg.GetComponent<Collider>());
                 seg.GetComponent<Renderer>().sharedMaterial =
                     GetMaterial(i % 2 == 0 ? AntennaRed : LineColor, 0.2f);
+                staticObjects.Add(seg);
             }
         }
 
@@ -230,6 +249,7 @@ namespace Volleyball.Court
             go.GetComponent<Renderer>().sharedMaterial = GetMaterial(color, 0.15f);
             if (!keepCollider)
                 Destroy(go.GetComponent<Collider>());
+            staticObjects.Add(go);
             return go;
         }
 

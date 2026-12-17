@@ -23,16 +23,31 @@ Unity butuh lisensi buat build di CI. Pakai akun Unity Personal (gratis).
    - `UNITY_PASSWORD` = password akun Unity
 5. Jalankan workflow **Build APK**.
 
+## Kontrol (first person)
+
+- **Analog kiri**: sentuh setengah layar kiri, analog muncul di tempat jempol menyentuh.
+  - Digeser setengah: **jalan kaki** (makin jauh makin cepat).
+  - Digeser **mentok penuh ke depan**: **lari**.
+- **Geser layar kanan**: putar kamera (ada efek blur saat digeser).
+- **Tombol lompat**: bulat kanan bawah.
+- Kamera bergetar halus saat jalan, lebih kuat saat lari.
+- Di PC: WASD (Shift = lari), klik kanan + mouse buat kamera, Spasi = lompat.
+
 ## Struktur
 
 ```
 .github/workflows/build-apk.yml         build APK
 .github/workflows/activate-license.yml  bikin file aktivasi lisensi
 Assets/Editor/BuildScript.cs            setting + entry build Android
-Assets/Scripts/                         script game (nanti)
+Assets/Scripts/Court/                   lapangan, hall, tekstur, bola, setting grafis, bootstrap
+Assets/Scripts/Player/                  kontrol sentuh, pemain first person, blur kamera
+Assets/Resources/Shaders/               shader blur kamera
 Packages/manifest.json                  package Unity
 ProjectSettings/ProjectVersion.txt      versi Unity (2022.3.21f1)
 ```
+
+Semua objek (lapangan, hall, UI sentuh, pemain) dibuat lewat kode saat game mulai (`CourtBootstrap`),
+jadi scene kosong pun langsung bisa dimainkan.
 
 ## Catatan
 
